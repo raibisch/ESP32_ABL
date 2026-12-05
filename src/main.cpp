@@ -1615,6 +1615,10 @@ void inline initWifi(bool bSetAP)
   
     wl_status_t wifiStatus;
     wifiStatus = WiFi.begin(varStore.varWIFI_s_SSID.c_str(), varStore.varWIFI_s_Password.c_str());
+    esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (netif != NULL) {
+        esp_netif_set_hostname(netif, varStore.varDEVICE_s_Name.c_str());
+    }
     delay(500);
     int i = 0;
     Serial.printf("SSID:%s\r\n", varStore.varWIFI_s_SSID.c_str());
