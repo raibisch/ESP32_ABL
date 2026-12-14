@@ -320,9 +320,11 @@ uint16_t ABL_LoadBal_Icmax[WB_MAX] = {6,6};
 bool     ABL_LoadBal_pause[WB_MAX] = {false,false};
 bool     ABL_LoadBal_active[WB_MAX] = {false,false};
 
+// Bei direktem Start wird bis zum Ladeende die externe API deaktiviert
+bool     ABL_ExternAPI_off[WB_MAX] =  {false,false};
+
 // Values to ABL
 uint16_t ABL_tx_Icmax[WB_MAX]   = {0,0};
-
 
 String ABL_rx_String = "";          // a String to hold incoming data
 uint16_t ABL_rx_timeoutcount[WB_MAX] = {0,0};  
@@ -869,6 +871,7 @@ void calculate_kWh(uint_fast16_t wb_ix)
     if (ABL_rx_status_old[wb_ix].indexOf("C") >= 0)
     {
       saveHistory();
+      ABL_ExternAPI_off[wb_ix]  = false;
       hist.putInt("charge",(SYS_ChargeCount[wb_ix])++);
     }
     else
@@ -889,6 +892,7 @@ void calculate_kWh(uint_fast16_t wb_ix)
       ABL_rx_kW[wb_ix]   = 0;
       ABL_rx_Wh[wb_ix]   = 0;
       ABL_sChargeTime[wb_ix] = "00:00:00";
+      ABL_ExternAPI_off[wb_ix]  = false;
     }
     else
      // End of Charging  by JG 24.3.2024 set kw=0 at
@@ -1169,7 +1173,7 @@ void testLoadBal()
    // CONNECTED ('B') ----------------------------------
    if ((ABL_rx_status[0].indexOf('B') >= 0))
    { 
-     // war vorher aktiv (=Ladeende)
+     // WB1 war vorher aktiv (=Ladeende)
      if (ABL_LoadBal_active[0] == true)
      {
        ABL_LoadBal_active[0] = false;
@@ -1179,6 +1183,7 @@ void testLoadBal()
      else
      if ((ABL_rx_status[1].indexOf('C') >= 0) || (ABL_PauseFlag[1] == false))
      {
+         // DISABLE WB2
          ABL_LoadBal_pause[1] = true;
          ABL_LoadBal_Icmax[1] = ABL_tx_Icmax[1];
          setIcmax(1,0);
@@ -1186,9 +1191,6 @@ void testLoadBal()
 
      AsyncWebLog.printf("[LoadBalMode1] WB01=connected[B2]-->WB02Pause=%d\r\n",ABL_LoadBal_pause[1]);    
    }
-   
-   
-    
   } // End LoadBal_mode == 1
 }
 
@@ -1927,6 +1929,7 @@ void Handle_Index_Post(AsyncWebServerRequest *request)
      //ABL_Send("high");
      //ABL_tx_Icmax[0] = varStore.varABL_i_A_soll_high;
      setIcmax(0, varStore.varABL_i_A_soll_high);
+     ABL_ExternAPI_off[0] = true;
      AsyncWebLog.println("SET-Current WB1:" + String(ABL_tx_Icmax[0]) + "A");
    }
    else
@@ -1936,6 +1939,7 @@ void Handle_Index_Post(AsyncWebServerRequest *request)
        //ABL_tx_Icmax[0] = varStore.varABL_i_A_soll_low;
        setIcmax(0, varStore.varABL_i_A_soll_low);
        AsyncWebLog.println("SET-Current WB1:" + String(ABL_tx_Icmax[0]) + "A");
+
    }
    else
    if (request->argName(0) == "pause")
@@ -1953,6 +1957,7 @@ void Handle_Index_Post(AsyncWebServerRequest *request)
      wb_ix_local = 1;
      //ABL_tx_Icmax[1] = varStore.varABL_i_A_soll_high;
      setIcmax(1, varStore.varABL_i_A_soll_high);
+     ABL_ExternAPI_off[1] = true;
      AsyncWebLog.println("SET-Current WB2:" + String(ABL_tx_Icmax[1]) + "A");
    }
    else
@@ -2106,12 +2111,19 @@ void initWebServer()
      uint8_t i = 0;
      String s  = request->arg(i);
      debug_println(s);
+
+     if (ABL_ExternAPI_off[0] == true)
+     {
+       AsyncWebLog.println("[fetch] **WARNING: WB1 EXTERN_API=OFF");
+       return;
+     }
      if (request->argName(0) == "imax")
      {
         uint a = String(request->arg(i)).toInt();
         AsyncWebLog.println("SET-Imax WB01:" + String(a)+ "A");
         if ((a >=6 && a <=16) || (a==0))
         {
+            AsyncWebLog.printf("[fetch] SET-Imax WB1: %dA\r\n",a);
             setIcmax(0,a);
         }
         else
@@ -2160,17 +2172,24 @@ void initWebServer()
      uint8_t i = 0;
      String s  = request->arg(i);
      debug_println(s);
+
+      if (ABL_ExternAPI_off[1] == true)
+     {
+       AsyncWebLog.println("[fetch2] **WARNING: WB2 EXTERN_API=OFF");
+       return;
+     }
      if (request->argName(0) == "imax")
      {
        uint a = String(request->arg(i)).toInt();
-       AsyncWebLog.println("SET-Imax WB2:" + String(a)+ "A");
+       AsyncWebLog.println("[fetch2] SET-Imax WB2:" + String(a)+ "A");
        if ((a >=6 && a <=16) || (a==0))
        {
+           AsyncWebLog.printf("[fetch2] SET-Imax WB2: %dA\r\n",a);
            setIcmax(1,a);
        }
        else
        {
-        AsyncWebLog.println("**ERROR Imax WB2 out of range!");
+        AsyncWebLog.println("[fetch2]**ERROR Imax WB2 out of range!");
        }
      }
      else if (request->argName(0) == "pmax")

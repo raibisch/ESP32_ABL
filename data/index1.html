@@ -43,6 +43,7 @@
 <div class="outer_frame">
     <form action="" method="POST" >
      <input class="buttonyellow" name="pause" type="submit" value="PAUSE/STOP" id="BUTTON_PAUSE">
+     <input class="buttonred"  name="ihigh" type="submit" value="S T A R T" id="BUTTON_START">
     </form>
     <button type="button" class="image-btn" onclick="window.location.href='log.html'"><img src="file-list.png">Log</button>
     <button type="button" class="image-btn" onclick="window.location.href='setpower.html'"><img src="current.png" >Set-Power</button>
@@ -55,7 +56,7 @@
             {
               var myResponse = this.responseText;
               // Test:
-              //myResponse = "16,0.00,pause C1,0.00,0,01:02:03";
+              // myResponse = "16,0.00,pause A1,0.00,0,01:02:03";
               //console.log(this.responseText);
               var myArray = myResponse.split(",");
               
@@ -74,34 +75,38 @@
               // example : https://code-boxx.com/change-override-css-with-javascript
               if (myStatus.includes('A'))
               {
-                document.getElementById('ABL_STATUS').innerHTML  = "open [" + myArray[2] + "]";
+                document.getElementById('ABL_STATUS').innerHTML  = "OFFEN [" + myArray[2] + "]";
                 document.getElementById('ABL_STATUS').style.color = 'green';
                 //document.getElementById('RING_ID').className = "outerring_blink";
                 document.getElementById('RING_ID').style.background = 'green';
-                document.getElementById("BUTTON_PAUSE").style.visibility= 'visible';
+                document.getElementById("BUTTON_PAUSE").style.visibility= 'hidden';
+                document.getElementById("BUTTON_START").style.visibility= 'hidden';
               }
               else if (myStatus.includes('B'))
               {
-                document.getElementById('ABL_STATUS').innerHTML  = "connect [" + myArray[2] + "]";
+                document.getElementById('ABL_STATUS').innerHTML  = "BEREIT [" + myArray[2] + "]";
                 document.getElementById('ABL_STATUS').style.color = 'Teal'           // gruenblau
                 document.getElementById('RING_ID').style.background = 'Teal';
-                document.getElementById('RING_ID').className = "outerring_blink";
+                //document.getElementById('RING_ID').className = "outerring_blink";
                 document.getElementById("BUTTON_PAUSE").style.visibility= 'visible';
+                document.getElementById("BUTTON_START").style.visibility= 'visible';
               }
               else if (myStatus.includes('C'))
               {
-                document.getElementById('ABL_STATUS').innerHTML  = "charge [" + myArray[2] + "]";
+                document.getElementById('ABL_STATUS').innerHTML  = "LADEN [" + myArray[2] + "]";
                 document.getElementById('ABL_STATUS').style.color = 'blue';    
                 document.getElementById('RING_ID').style.background = 'blue';
                 document.getElementById('RING_ID').className = "outerring_blink";
                 document.getElementById("BUTTON_PAUSE").style.visibility= 'visible';
+                document.getElementById("BUTTON_START").style.visibility= 'hidden';
               }
-              else if (myStatus.startsWith('E'))
+              else if (myStatus.includes('E'))
               {
-                document.getElementById('ABL_STATUS').innerHTML  = "[" + myArray[2] + "]";
-                document.getElementById('ABL_STATUS').style.color = 'black';
-                document.getElementById('RING_ID').style.background = 'gray';
+                document.getElementById('ABL_STATUS').innerHTML  = "ERROR [" + myArray[2] + "]";
+                document.getElementById('ABL_STATUS').style.color = 'red';
+                document.getElementById('RING_ID').style.background = 'red';
                 document.getElementById("BUTTON_PAUSE").style.visibility= 'hidden';
+                document.getElementById("BUTTON_START").style.visibility= 'hidden';
               }
               else if (myStatus.startsWith('F'))
               {
@@ -110,6 +115,7 @@
                 //document.getElementById('RING_ID').className = "outerring_blink";
                 document.getElementById('RING_ID').style.background = 'red';
                 document.getElementById("BUTTON_PAUSE").style.visibility= 'hidden';
+                document.getElementById("BUTTON_START").style.visibility= 'hidden';
               }
               else if (myStatus.includes("no"))
               {
@@ -118,23 +124,29 @@
                 document.getElementById('RING_ID').className = "outerring_blink";
                 document.getElementById('RING_ID').style.background = 'Fuchsia';
                 document.getElementById("BUTTON_PAUSE").style.visibility= 'hidden';
+                document.getElementById("BUTTON_START").style.visibility= 'hidden';
               }
               else
               {
                 document.getElementById('ABL_STATUS').innerHTML  = "unvalid [" + myArray[2] + "]";
-                document.getElementById('ABL_STATUS').style.color = 'Fuchsia';
+                document.getElementById('ABL_STATUS').style.color = 'black';
                 document.getElementById('RING_ID').className = "outerring_blink";
-                document.getElementById('RING_ID').style.background = 'Fuchsia';
+                document.getElementById('RING_ID').style.background = 'gray';
+                document.getElementById("BUTTON_PAUSE").style.visibility= 'hidden';
+                document.getElementById("BUTTON_START").style.visibility= 'hidden';
               }
 
+              
               if (myStatus.includes("pau"))
               {
-                document.getElementById('ABL_STATUS').style.color = 'orange';
-                //document.getElementById('RING_ID').className = "outerring_blink";
-                //document.getElementById('RING_ID').style.background = '#ebce14';
+                if (myStatus.includes('C'))
+                {
+                    document.getElementById('ABL_STATUS').innerHTML  = "LADEN PAUSE";
+                    document.getElementById('RING_ID').style.background = '#ebce14';   
+                }
+                document.getElementById("ABL_STATUS").style.color = 'orange';
                 document.getElementById("BUTTON_PAUSE").style.visibility= 'hidden';
               }
-              
             }
             var oReq = new XMLHttpRequest();
             oReq.addEventListener("load", reqListener);
